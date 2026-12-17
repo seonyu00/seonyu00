@@ -1,11 +1,13 @@
 # 김선유 · 백엔드 개발자
 
-웹에서 내린 명령이 실제 장비에 도달하고, 장비가 보낸 위치가 지도에 기록되는 과정을 개발했습니다.
-**장비가 응답하지 않거나 데이터베이스가 멈췄을 때도 작업 기록을 지키는 방법**에 관심이 있습니다.
+자율주행 예초기의 웹 관제 시스템과 기사 간 유사도를 활용한 뉴스 추천 서비스를 개발했습니다.
+**장애가 생겨도 지켜야 할 데이터를 먼저 정합니다.** 예초기에서는 DB 연결이 끊겼을 때의 주행 기록을, 뉴스 서비스에서는 일부 데이터가 손상됐을 때의 정상 추천 결과를 테스트로 확인했습니다.
 
-**[관제 데모 체험하기 ↗](https://autonomous-mower.vercel.app/demo/index.html)**　 ·　 [포트폴리오 PDF](https://github.com/seonyu00/autonomous-mower/blob/main/docs/mower-portfolio.pdf)　 ·　 [소스 코드](https://github.com/seonyu00/autonomous-mower)　 ·　 [자동 테스트](https://github.com/seonyu00/autonomous-mower/actions/workflows/verify.yml)
+[**포트폴리오 PDF ↗**](https://github.com/seonyu00/autonomous-mower/blob/main/docs/mower-portfolio.pdf)　 ·　 [예초기 관제 데모 ↗](https://autonomous-mower.vercel.app/demo/index.html)　 ·　 [Daily Widget 데모 ↗](https://seonyu00.github.io/daily-widget/)
 
-## 자율주행 예초기 관제 시스템
+## 01　자율주행 예초기 관제 시스템
+
+[소스 코드](https://github.com/seonyu00/autonomous-mower)　 ·　 [자동 테스트](https://github.com/seonyu00/autonomous-mower/actions/workflows/verify.yml)
 
 3인 캡스톤 팀에서 팀장을 맡아 **관제 웹, Spring Boot 서버, DB, Jetson 통신과 배포**를 담당했습니다. 팀원들이 개발한 자율주행·하드웨어 모듈을 연결해 웹에서 수동 주행 명령으로 실제 모터를 구동하고, 작업이 끝나면 GPS 경로를 다시 볼 수 있게 했습니다.
 
@@ -32,7 +34,7 @@
 
 [시스템 설계와 데이터 흐름](https://github.com/seonyu00/autonomous-mower#데이터와-명령-흐름)　 ·　 [GPS 저장 방식 변경](https://github.com/seonyu00/autonomous-mower/commit/db68f30)　 ·　 [동시 편집 충돌 테스트](https://github.com/seonyu00/autonomous-mower/commit/02cbd36)
 
-## 프로젝트에 사용한 기술
+### 관제 시스템 기술 스택
 
 ![Java 21, Spring Boot](https://raw.githubusercontent.com/seonyu00/autonomous-mower/main/docs/stack/server.svg)
 ![PostgreSQL, PostGIS](https://raw.githubusercontent.com/seonyu00/autonomous-mower/main/docs/stack/data.svg)
@@ -41,3 +43,28 @@
 ![MediaMTX, WebRTC](https://raw.githubusercontent.com/seonyu00/autonomous-mower/main/docs/stack/video.svg)
 
 ![Docker Compose, Eclipse Mosquitto, Node.js](https://raw.githubusercontent.com/seonyu00/autonomous-mower/main/docs/stack/dev.svg)
+
+## 02　Daily Widget · 뉴스 추천 서비스
+
+[**뉴스 데모 체험하기 ↗**](https://seonyu00.github.io/daily-widget/)　 ·　 [소스 코드](https://github.com/seonyu00/daily-widget)　 ·　 [자동 테스트](https://github.com/seonyu00/daily-widget/actions/workflows/test.yml)
+
+관심 키워드로 첫 기사를 고르고, 읽고 있는 기사와 주제가 비슷한 글을 이어서 볼 수 있습니다. 팀 프로젝트에서 뉴스 화면 개발로 시작해 프론트엔드와 백엔드 개발에 참여했습니다.
+
+[![풍력을 관심 키워드로 선택한 뒤 공장 기사를 열고 관련 기사를 보관하는 과정](assets/daily-widget.gif)](https://seonyu00.github.io/daily-widget/)
+
+<sub>화면을 누르면 가입 없이 체험할 수 있습니다. 데모에서는 가상 기사 12편과 예시 벡터로 미리 계산한 추천 결과를 사용합니다.</sub>
+
+### 기사 하나의 데이터가 깨지면 나머지 추천은 어떻게 될까?
+
+공개 데모의 첫 화면은 **관심 키워드가 많이 겹치는 기사**를 먼저 보여줍니다. 실제 서비스의 관련 기사 API는 **본문 임베딩의 코사인 유사도**를 비교해 0.7을 초과한 기사 중 최대 5편을 추천합니다.
+
+후속 작업에서 추천 후보를 한 건씩 검증하도록 개선했습니다. 잘못된 JSON 하나 때문에 전체 요청이 실패하거나, 비교할 수 없는 벡터가 순위에 섞이는 일을 막기 위해서입니다.
+
+| 테스트 조건 | 확인한 결과 |
+| --- | --- |
+| 정상 후보 2건에 깨진 JSON, 영벡터, 차원 불일치, 누락값을 섞어 입력 | 정상 후보만 **1.0 → 0.8** 순으로 반환 |
+| 유사도 기준값과 그보다 높은 값을 함께 입력 | **0.7 제외 · 0.8 포함** |
+
+[추천 함수](https://github.com/seonyu00/daily-widget/blob/main/utils/relatedNews.js)　 ·　 [경계값과 예외 처리 테스트](https://github.com/seonyu00/daily-widget/blob/main/tests/related.test.js)　 ·　 [API 명세](https://github.com/seonyu00/daily-widget/blob/main/api_specification.md)
+
+**기술 스택**　Node.js · Express · Sequelize · MySQL · JavaScript
